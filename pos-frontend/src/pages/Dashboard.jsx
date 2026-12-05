@@ -20,7 +20,6 @@ import DeleteTableModal from "../components/dashboard/DeleteTableModal";
 
 import { getAdminDashboardStats } from "../https/index";
 
-
 // ==============================
 // ADMIN ACTION BUTTONS
 // ==============================
@@ -47,12 +46,10 @@ const buttons = [
   },
 ];
 
-
 // ==============================
 // DASHBOARD TABS
 // ==============================
 const tabs = ["Metrics", "Orders", "Payment"];
-
 
 const Dashboard = () => {
   const [activeTab, setActiveTab] =
@@ -78,7 +75,6 @@ const Dashboard = () => {
     setIsAddDishModalOpen,
   ] = useState(false);
 
-
   // ==============================
   // GET REAL DASHBOARD DATA
   // ==============================
@@ -101,14 +97,10 @@ const Dashboard = () => {
   const cashPayments =
     Number(payments.cash) || 0;
 
-  const cardPayments =
-    Number(payments.card) || 0;
-
   const totalRevenue =
     Number(payments.total) ||
     Number(stats.revenue) ||
     0;
-
 
   // ==============================
   // ADMIN BUTTON ACTIONS
@@ -135,7 +127,6 @@ const Dashboard = () => {
     }
   };
 
-
   return (
     <section
       className="
@@ -147,7 +138,6 @@ const Dashboard = () => {
         pb-28
       "
     >
-
       {/* ADMIN DASHBOARD HEADER */}
       <div
         className="
@@ -160,7 +150,6 @@ const Dashboard = () => {
           mb-8
         "
       >
-
         <div>
           <h1 className="text-2xl font-bold text-white">
             Admin Dashboard
@@ -170,7 +159,6 @@ const Dashboard = () => {
             Manage your restaurant and monitor performance
           </p>
         </div>
-
 
         <div
           className="
@@ -204,9 +192,7 @@ const Dashboard = () => {
             Admin Panel
           </span>
         </div>
-
       </div>
-
 
       {/* ACTION BUTTONS + TABS */}
       <div
@@ -220,12 +206,9 @@ const Dashboard = () => {
           mb-8
         "
       >
-
         <div className="flex items-center gap-3 flex-wrap">
-
           {buttons.map(
             ({ label, icon, action }) => (
-
               <button
                 key={action}
                 onClick={() =>
@@ -262,12 +245,9 @@ const Dashboard = () => {
 
                 {label}
               </button>
-
             )
           )}
-
         </div>
-
 
         {/* DASHBOARD TABS */}
         <div
@@ -283,9 +263,7 @@ const Dashboard = () => {
             w-fit
           "
         >
-
           {tabs.map((tab) => (
-
             <button
               key={tab}
               onClick={() =>
@@ -309,32 +287,24 @@ const Dashboard = () => {
             >
               {tab}
             </button>
-
           ))}
-
         </div>
-
       </div>
-
 
       {/* TAB CONTENT */}
       <div className="w-full">
-
         {/* METRICS */}
         {activeTab === "Metrics" && (
           <Metrics />
         )}
-
 
         {/* ORDERS */}
         {activeTab === "Orders" && (
           <RecentOrders />
         )}
 
-
         {/* PAYMENT */}
         {activeTab === "Payment" && (
-
           <div
             className="
               bg-[#1f1f1f]
@@ -344,10 +314,8 @@ const Dashboard = () => {
               p-6
             "
           >
-
             {/* PAYMENT HEADER */}
             <div className="flex items-center gap-4">
-
               <div
                 className="
                   w-12
@@ -366,7 +334,6 @@ const Dashboard = () => {
                   "
                 />
               </div>
-
 
               <div>
                 <h2
@@ -389,9 +356,7 @@ const Dashboard = () => {
                   Live payment information from completed orders.
                 </p>
               </div>
-
             </div>
-
 
             {/* ERROR */}
             {isError && (
@@ -411,18 +376,16 @@ const Dashboard = () => {
               </div>
             )}
 
-
             {/* PAYMENT CARDS */}
             <div
               className="
                 mt-6
                 grid
                 grid-cols-1
-                md:grid-cols-3
+                md:grid-cols-2
                 gap-4
               "
             >
-
               {/* CASH PAYMENTS */}
               <div
                 className="
@@ -443,29 +406,6 @@ const Dashboard = () => {
                     : `$${cashPayments.toFixed(2)}`}
                 </h3>
               </div>
-
-
-              {/* CARD PAYMENTS */}
-              <div
-                className="
-                  bg-[#252525]
-                  border
-                  border-[#343434]
-                  rounded-xl
-                  p-5
-                "
-              >
-                <p className="text-[#8f8f8f] text-sm">
-                  Card Payments
-                </p>
-
-                <h3 className="text-white text-2xl font-bold mt-2">
-                  {isLoading
-                    ? "..."
-                    : `$${cardPayments.toFixed(2)}`}
-                </h3>
-              </div>
-
 
               {/* TOTAL REVENUE */}
               <div
@@ -494,15 +434,10 @@ const Dashboard = () => {
                     : `$${totalRevenue.toFixed(2)}`}
                 </h3>
               </div>
-
             </div>
-
           </div>
-
         )}
-
       </div>
-
 
       {/* ADD TABLE MODAL */}
       {isTableModalOpen && (
@@ -513,7 +448,6 @@ const Dashboard = () => {
         />
       )}
 
-
       {/* DELETE TABLE MODAL */}
       {isDeleteTableModalOpen && (
         <DeleteTableModal
@@ -522,7 +456,6 @@ const Dashboard = () => {
           }
         />
       )}
-
 
       {/* ADD CATEGORY MODAL */}
       {isAddCategoryModalOpen && (
@@ -533,7 +466,6 @@ const Dashboard = () => {
         />
       )}
 
-
       {/* ADD DISH MODAL */}
       {isAddDishModalOpen && (
         <AddDishModal
@@ -542,7 +474,6 @@ const Dashboard = () => {
           }
         />
       )}
-
     </section>
   );
 };
