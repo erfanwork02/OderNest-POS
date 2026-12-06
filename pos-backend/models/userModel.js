@@ -43,7 +43,7 @@ const userSchema = new mongoose.Schema(
         role: {
             type: String,
             required: true,
-            enum: ["Waiter", "Cashier", "Admin"]
+            enum: ["Waiter", "Cashier", "Kitchen", "Admin"]
         }
     },
     {

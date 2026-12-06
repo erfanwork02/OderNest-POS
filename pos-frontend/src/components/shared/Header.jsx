@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   FaSearch,
@@ -11,10 +11,12 @@ import {
 import { MdDashboard } from "react-icons/md";
 import { useNavigate } from "react-router-dom";
 
+import { useQueryClient } from "@tanstack/react-query";
 import api from "../../https";
 
 const Header = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const [userData, setUserData] = useState(null);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -63,6 +65,7 @@ const Header = () => {
       await api.post("/api/user/logout");
 
       setUserData(null);
+      queryClient.clear();
 
       navigate("/auth", {
         replace: true,

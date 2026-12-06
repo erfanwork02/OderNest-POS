@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   BrowserRouter,
@@ -7,6 +7,8 @@ import {
   Navigate,
 } from "react-router-dom";
 
+import Kitchen from "./pages/Kitchen";
+import KitchenRoute from "./components/shared/KitchenRoute";
 import Home from "./pages/Home";
 import Auth from "./pages/Auth";
 import Orders from "./pages/Orders";
@@ -148,6 +150,8 @@ const App = () => {
           }
         />
 
+
+        <Route path="/kitchen" element={<KitchenRoute><Header /><Kitchen /></KitchenRoute>} />
 
         {/* ADMIN DASHBOARD */}
         <Route

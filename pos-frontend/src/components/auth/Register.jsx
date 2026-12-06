@@ -1,18 +1,18 @@
 import { useMutation } from "@tanstack/react-query";
 import { enqueueSnackbar } from "notistack";
 import { register } from "../../https";
-import React, { useState } from "react";
+import { useState } from "react";
 
-const Register = ({ setIsRegister }) => {
+const Register = ({ setIsRegister, kitchenOnly = false }) => {
 
-  const roles = ["Waiter", "Cashier", "Admin"];
+  const roles = kitchenOnly ? ["Kitchen"] : ["Waiter", "Cashier"];
 
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     phone: "",
     password: "",
-    role: "",
+    role: kitchenOnly ? "Kitchen" : "",
   });
 
   const handleChange = (e) => {

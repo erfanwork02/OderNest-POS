@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import BottomNav from "../components/shared/BottomNav";
@@ -14,9 +14,12 @@ import RecentOrders from "../components/home/RecentOrders";
 import PopularDishes from "../components/home/PopularDishes";
 
 import api from "../https";
+import useSessionUser from "../hooks/useSessionUser";
+import { canAccessKitchen } from "../utils/kitchen";
 
 const Home = () => {
   const navigate = useNavigate();
+  const { data: sessionUser, isError: sessionError } = useSessionUser();
 
   const [orders, setOrders] = useState([]);
   const [tables, setTables] = useState([]);
@@ -382,11 +385,12 @@ const todaysOrders = orders.filter((order) => {
               </button>
 
               {/* KITCHEN */}
-              <button
+              {!sessionError && canAccessKitchen(sessionUser?.role) && <button
+                onClick={() => navigate("/kitchen")}
                 className="bg-[#252525] hover:bg-[#303030] border border-[#343434] rounded-xl py-4 font-semibold transition"
               >
                 Kitchen
-              </button>
+              </button>}
 
               {/* REPORTS */}
               <button

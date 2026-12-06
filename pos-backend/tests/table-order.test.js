@@ -51,12 +51,13 @@ test('authenticated table and order endpoints against isolated MongoDB', async t
     app.use(express.json(), require('cookie-parser')());
     app.use('/api/table', require('../routes/tableRoute'));
     app.use('/api/order', require('../routes/orderRoute'));
+    app.use('/api/user', require('../routes/userRoute'));
     app.use(require('../middleware/globalErrorHandler'));
     server = app.listen(0, '127.0.0.1');
     await new Promise(resolve => server.once('listening', resolve));
     const base = `http://127.0.0.1:${server.address().port}`;
-    async function request(method, path, body, expected, authenticated = true) {
-        const response = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(authenticated ? { Cookie: cookie } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    async function request(method, path, body, expected, authenticated = true, authCookie = cookie) {
+        const response = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(authenticated ? { Cookie: authCookie } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
         const result = await response.json();
         assert.equal(response.status, expected, JSON.stringify(result));
         return result;
@@ -133,6 +134,61 @@ test('authenticated table and order endpoints against isolated MongoDB', async t
         assert.equal(tables.find(item => item._id === selected._id).currentOrder.customerDetails.name, 'Cash Guest');
         await request('PUT', `/api/order/${saved._id}`, { orderStatus: 'Ready' }, 200);
         assert.equal((await request('GET', '/api/order', undefined, 200)).data.find(item => item._id === saved._id).orderStatus, 'Ready');
+    });
+    await t.test('kitchen permissions, preparation lifecycle and privileged account registration', async () => {
+        const kitchen = await User.create({ name: 'Cook', email: 'cook@example.com', phone: '1234567890', password: 'test-password', role: 'Kitchen' });
+        const admin = await User.create({ name: 'Admin', email: 'admin@example.com', phone: '1234567890', password: 'test-password', role: 'Admin' });
+        const cashier = await User.create({ name: 'Cashier', email: 'cashier@example.com', phone: '1234567890', password: 'test-password', role: 'Cashier' });
+        const token = user => `accessToken=${jwt.sign({ id: user.id }, process.env.JWT_SECRET)}`;
+        const cookCookie = token(kitchen);
+        const adminCookie = token(admin);
+        for (const [method, path] of [['GET', '/api/order/kitchen'], ['PATCH', `/api/order/kitchen/${order._id}/ready`], ['PATCH', `/api/order/kitchen/${order._id}/completed`]]) {
+            await request(method, path, undefined, 401, false);
+            await request(method, path, undefined, 403);
+            await request(method, path, undefined, 403, true, token(cashier));
+        }
+        const Order = require('../models/orderModels');
+        const preparing = await Order.create({ customerDetails: { name: 'Kitchen guest', phone: '1234567890', guests: 1 }, items: [{ name: 'Sandwich', quantity: 2, notes: 'No onions' }], orderStatus: 'In Progress', bills: { total: 10, tax: 1, totalWithTax: 11 }, table: table._id });
+        await request('PUT', `/api/table/${table._id}`, { status: 'Booked', orderId: preparing._id }, 200);
+        const queue = (await request('GET', '/api/order/kitchen', undefined, 200, true, cookCookie)).data;
+        assert.ok(queue.some(item => item._id === preparing.id));
+        assert.ok(queue.every(item => ['In Progress', 'Ready', 'Completed'].includes(item.orderStatus)));
+        assert.ok(queue.some(item => item._id === order._id && item.orderStatus === 'Completed'));
+        const ticket = queue.find(item => item._id === preparing.id);
+        assert.equal(ticket.table.tableNo, 1);
+        assert.equal(ticket.items[0].notes, 'No onions');
+        assert.equal(ticket.bills, undefined);
+        assert.equal(ticket.customerDetails.phone, undefined);
+        await request('PATCH', `/api/order/kitchen/${preparing.id}/completed`, {}, 409, true, cookCookie);
+        assert.equal((await request('PATCH', `/api/order/kitchen/${preparing.id}/ready`, {}, 200, true, cookCookie)).data.orderStatus, 'Ready');
+        // A retry must succeed without duplicate records or status regression.
+        await request('PATCH', `/api/order/kitchen/${preparing.id}/ready`, {}, 200, true, cookCookie);
+        assert.equal((await Order.findById(preparing.id)).orderStatus, 'Ready');
+        assert.equal((await Table.findById(table._id)).status, 'Booked');
+        const done = (await request('GET', '/api/order/kitchen', undefined, 200, true, adminCookie)).data.find(item => item._id === preparing.id);
+        assert.equal(done.orderStatus, 'Ready');
+        assert.equal((await request('PATCH', `/api/order/kitchen/${preparing.id}/completed`, {}, 200, true, cookCookie)).data.orderStatus, 'Completed');
+        await request('PATCH', `/api/order/kitchen/${preparing.id}/completed`, {}, 200, true, cookCookie);
+        assert.equal((await Table.findById(table._id)).status, 'Booked');
+        await request('PATCH', `/api/order/kitchen/${preparing.id}/ready`, {}, 409, true, cookCookie);
+        assert.equal((await Order.findById(preparing.id)).orderStatus, 'Completed');
+        assert.ok((await request('GET', '/api/order/kitchen', undefined, 200, true, cookCookie)).data.some(item => item._id === preparing.id && item.orderStatus === 'Completed'));
+        await request('PATCH', '/api/order/kitchen/bad/ready', {}, 400, true, cookCookie);
+        await request('PATCH', `/api/order/kitchen/${new mongoose.Types.ObjectId()}/ready`, {}, 404, true, cookCookie);
+        await request('PATCH', '/api/order/kitchen/bad/completed', {}, 400, true, cookCookie);
+        await request('PATCH', `/api/order/kitchen/${new mongoose.Types.ObjectId()}/completed`, {}, 404, true, cookCookie);
+        for (const role of ['Kitchen', 'Admin']) {
+            const body = { name: 'New staff', email: `${role.toLowerCase()}-new@example.com`, phone: '1234567890', password: 'test-password', role };
+            await request('POST', '/api/user/register', body, 401, false);
+            await request('POST', '/api/user/register', body, 403);
+            await request('POST', '/api/user/register', body, 403, true, cookCookie);
+            assert.equal((await request('POST', '/api/user/register', body, 201, true, adminCookie)).data.role, role);
+        }
+        // Existing public operational signup remains supported.
+        await request('POST', '/api/user/register', { name: 'Waiter', email: 'new-waiter@example.com', phone: '1234567890', password: 'test-password', role: 'Waiter' }, 201, false);
+        // Use the database role, not a stale claim in a token.
+        await User.updateOne({ _id: kitchen.id }, { role: 'Waiter' });
+        await request('GET', '/api/order/kitchen', undefined, 403, true, cookCookie);
     });
     await t.test('malformed and absent IDs return client errors instead of server errors', async () => {
         for (const id of ['bad', new mongoose.Types.ObjectId().toString()]) {

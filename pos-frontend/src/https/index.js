@@ -84,4 +84,9 @@ export const addDish = ({
   );
 
 
+export const getKitchenOrders = () => api.get("/api/order/kitchen");
+export const markKitchenOrderReady = (orderId) => api.patch(`/api/order/kitchen/${orderId}/ready`);
+
+export const markKitchenOrderCompleted = (orderId) => api.patch(`/api/order/kitchen/${orderId}/completed`);
+
 export default api;

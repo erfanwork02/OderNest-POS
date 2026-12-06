@@ -1,6 +1,6 @@
 import { useDispatch } from "react-redux";
 import { setUser } from "../../redux/slices/userSlice";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { login } from "../../https";
 import { useState } from "react";
 import { enqueueSnackbar } from "notistack";
@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 
 const Login = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const dispatch = useDispatch();
   const [formData, setFormData] = useState({
     email: "",
@@ -30,6 +31,7 @@ const Login = () => {
 
 onSuccess: (res) => {
   const { data } = res;
+  queryClient.clear();
 
   dispatch(
     setUser({
@@ -44,7 +46,7 @@ onSuccess: (res) => {
   enqueueSnackbar(data.message || "Login successful!", {
     variant: "success",
   });
-  navigate("/home");
+  navigate(data.data.role === "Kitchen" ? "/kitchen" : "/home");
 },
 
 
