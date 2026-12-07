@@ -4,7 +4,7 @@ import { canAccessKitchen, isPreparing, isKitchenReady, isKitchenCompleted } fro
 
 test("only kitchen staff and administrators can open the kitchen", () => {
   for (const role of [undefined, "", "Waiter", "Cashier", "Employee"]) assert.equal(canAccessKitchen(role), false);
-  for (const role of ["Kitchen", "Admin"]) assert.equal(canAccessKitchen(role), true);
+  for (const role of ["Chef", "Kitchen", "Admin"]) assert.equal(canAccessKitchen(role), true);
 });
 test("orders move through separate In Progress, Ready and Completed lists", () => {
   const orders = [{ orderStatus: "In Progress" }, { orderStatus: "Ready" }, { orderStatus: "Completed" }];

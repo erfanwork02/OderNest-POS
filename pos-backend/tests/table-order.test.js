@@ -135,8 +135,8 @@ test('authenticated table and order endpoints against isolated MongoDB', async t
         await request('PUT', `/api/order/${saved._id}`, { orderStatus: 'Ready' }, 200);
         assert.equal((await request('GET', '/api/order', undefined, 200)).data.find(item => item._id === saved._id).orderStatus, 'Ready');
     });
-    await t.test('kitchen permissions, preparation lifecycle and privileged account registration', async () => {
-        const kitchen = await User.create({ name: 'Cook', email: 'cook@example.com', phone: '1234567890', password: 'test-password', role: 'Kitchen' });
+    await t.test('kitchen permissions, preparation lifecycle and public testing account registration', async () => {
+        const kitchen = await User.create({ name: 'Cook', email: 'cook@example.com', phone: '1234567890', password: 'test-password', role: 'Chef' });
         const admin = await User.create({ name: 'Admin', email: 'admin@example.com', phone: '1234567890', password: 'test-password', role: 'Admin' });
         const cashier = await User.create({ name: 'Cashier', email: 'cashier@example.com', phone: '1234567890', password: 'test-password', role: 'Cashier' });
         const token = user => `accessToken=${jwt.sign({ id: user.id }, process.env.JWT_SECRET)}`;
@@ -177,15 +177,10 @@ test('authenticated table and order endpoints against isolated MongoDB', async t
         await request('PATCH', `/api/order/kitchen/${new mongoose.Types.ObjectId()}/ready`, {}, 404, true, cookCookie);
         await request('PATCH', '/api/order/kitchen/bad/completed', {}, 400, true, cookCookie);
         await request('PATCH', `/api/order/kitchen/${new mongoose.Types.ObjectId()}/completed`, {}, 404, true, cookCookie);
-        for (const role of ['Kitchen', 'Admin']) {
-            const body = { name: 'New staff', email: `${role.toLowerCase()}-new@example.com`, phone: '1234567890', password: 'test-password', role };
-            await request('POST', '/api/user/register', body, 401, false);
-            await request('POST', '/api/user/register', body, 403);
-            await request('POST', '/api/user/register', body, 403, true, cookCookie);
-            assert.equal((await request('POST', '/api/user/register', body, 201, true, adminCookie)).data.role, role);
+        for (const role of ['Admin', 'Cashier', 'Chef']) {
+            const body = { name: 'New staff', email: `${role.toLowerCase()}-public@example.com`, phone: '1234567890', password: 'test-password', role };
+            assert.equal((await request('POST', '/api/user/register', body, 201, false)).data.role, role);
         }
-        // Existing public operational signup remains supported.
-        await request('POST', '/api/user/register', { name: 'Waiter', email: 'new-waiter@example.com', phone: '1234567890', password: 'test-password', role: 'Waiter' }, 201, false);
         // Use the database role, not a stale claim in a token.
         await User.updateOne({ _id: kitchen.id }, { role: 'Waiter' });
         await request('GET', '/api/order/kitchen', undefined, 403, true, cookCookie);

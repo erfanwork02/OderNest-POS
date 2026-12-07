@@ -5,14 +5,14 @@ import { useState } from "react";
 
 const Register = ({ setIsRegister, kitchenOnly = false }) => {
 
-  const roles = kitchenOnly ? ["Kitchen"] : ["Waiter", "Cashier"];
+  const roles = kitchenOnly ? ["Chef"] : ["Admin", "Cashier", "Chef"];
 
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     phone: "",
     password: "",
-    role: kitchenOnly ? "Kitchen" : "",
+    role: kitchenOnly ? "Chef" : "",
   });
 
   const handleChange = (e) => {

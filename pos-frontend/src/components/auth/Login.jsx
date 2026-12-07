@@ -46,7 +46,7 @@ onSuccess: (res) => {
   enqueueSnackbar(data.message || "Login successful!", {
     variant: "success",
   });
-  navigate(data.data.role === "Kitchen" ? "/kitchen" : "/home");
+  navigate(["Chef", "Kitchen"].includes(data.data.role) ? "/kitchen" : "/home");
 },
 
 
