@@ -4,6 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import AddCategoryModal from "../components/dashboard/AddCategoryModal";
 import AddDishModal from "../components/dashboard/AddDishModal";
 
+import DeleteCategoryModal from "../components/dashboard/DeleteCategoryModal";
+import DeleteDishModal from "../components/dashboard/DeleteDishModal";
+
 import {
   MdTableBar,
   MdCategory,
@@ -44,6 +47,16 @@ const buttons = [
     icon: <BiSolidDish />,
     action: "dishes",
   },
+  {
+  label: "Delete Category",
+  icon: <MdDelete />,
+  action: "deleteCategory",
+},
+{
+  label: "Delete Dish",
+  icon: <MdDelete />,
+  action: "deleteDish",
+},
 ];
 
 // ==============================
@@ -74,6 +87,16 @@ const Dashboard = () => {
     isAddDishModalOpen,
     setIsAddDishModalOpen,
   ] = useState(false);
+
+  const [
+  isDeleteCategoryModalOpen,
+  setIsDeleteCategoryModalOpen,
+] = useState(false);
+
+const [
+  isDeleteDishModalOpen,
+  setIsDeleteDishModalOpen,
+] = useState(false);
 
   // ==============================
   // GET REAL DASHBOARD DATA
@@ -125,6 +148,19 @@ const Dashboard = () => {
       setIsAddDishModalOpen(true);
       return;
     }
+    if (action === "deleteCategory") {
+  setIsDeleteCategoryModalOpen(
+    true
+  );
+  return;
+}
+
+if (action === "deleteDish") {
+  setIsDeleteDishModalOpen(
+    true
+  );
+  return;
+}
   };
 
   return (
@@ -474,6 +510,24 @@ const Dashboard = () => {
           }
         />
       )}
+
+      {/* DELETE CATEGORY MODAL */}
+{isDeleteCategoryModalOpen && (
+  <DeleteCategoryModal
+    setIsDeleteCategoryModalOpen={
+      setIsDeleteCategoryModalOpen
+    }
+  />
+)}
+
+{/* DELETE DISH MODAL */}
+{isDeleteDishModalOpen && (
+  <DeleteDishModal
+    setIsDeleteDishModalOpen={
+      setIsDeleteDishModalOpen
+    }
+  />
+)}
     </section>
   );
 };

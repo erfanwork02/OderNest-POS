@@ -3,8 +3,10 @@ import {
   useDispatch,
   useSelector,
 } from "react-redux";
+import { useQuery } from "@tanstack/react-query";
 
 import { menus } from "../../constants";
+import { getMenu } from "../../https/index";
 
 import {
   addItems,
@@ -19,38 +21,164 @@ import {
 } from "react-icons/fa";
 
 const MenuContainer = () => {
-  const [selected, setSelected] = useState(
-    menus[0]
-  );
-
   const dispatch = useDispatch();
 
-  // Get the real cart from Redux
   const cartItems = useSelector(
     (state) => state.cart
   );
 
-  // Change quantity directly in Redux
+  // ============================================
+  // GET NEW CATEGORIES + DISHES FROM DATABASE
+  // ============================================
+
+  const {
+    data: menuResponse,
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ["menu"],
+    queryFn: getMenu,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+  });
+
+  const databaseCategories =
+    menuResponse?.data?.data || [];
+
+  // ============================================
+  // NORMALIZE DATABASE MENU
+  // MongoDB uses _id while old menu uses id
+  // ============================================
+
+  const databaseMenus =
+    databaseCategories.map((category) => ({
+      id: category._id,
+      databaseId: category._id,
+      name: category.name,
+
+      items: (category.items || []).map(
+        (item) => ({
+          id: item._id,
+          databaseId: item._id,
+          name: item.name,
+          price: Number(item.price),
+          description:
+            item.description || "",
+        })
+      ),
+    }));
+
+  // ============================================
+  // COMBINE OLD MENU + DATABASE MENU
+  // ============================================
+
+  const combinedMenus = menus.map(
+    (menu) => ({
+      ...menu,
+      items: [...(menu.items || [])],
+    })
+  );
+
+  databaseMenus.forEach(
+    (databaseCategory) => {
+      const existingCategory =
+        combinedMenus.find(
+          (menu) =>
+            menu.name
+              .trim()
+              .toLowerCase() ===
+            databaseCategory.name
+              .trim()
+              .toLowerCase()
+        );
+
+      // If category already exists in the old menu,
+      // add database dishes into that category.
+      if (existingCategory) {
+        const existingItemNames =
+          new Set(
+            existingCategory.items.map(
+              (item) =>
+                item.name
+                  .trim()
+                  .toLowerCase()
+            )
+          );
+
+        databaseCategory.items.forEach(
+          (item) => {
+            if (
+              !existingItemNames.has(
+                item.name
+                  .trim()
+                  .toLowerCase()
+              )
+            ) {
+              existingCategory.items.push(
+                item
+              );
+            }
+          }
+        );
+
+        existingCategory.databaseId =
+          databaseCategory.databaseId;
+
+        return;
+      }
+
+      // Brand new category
+      combinedMenus.push(
+        databaseCategory
+      );
+    }
+  );
+
+  // ============================================
+  // SELECTED CATEGORY
+  // ============================================
+
+  const [selectedId, setSelectedId] =
+    useState(menus[0]?.id);
+
+  const selected =
+    combinedMenus.find(
+      (menu) =>
+        String(menu.id) ===
+        String(selectedId)
+    ) || combinedMenus[0];
+
+  // ============================================
+  // CART QUANTITY
+  // ============================================
+
   const updateCartQuantity = (
     item,
     change
   ) => {
-    const cartItemId = `menu-${item.id}`;
+    const cartItemId =
+      `menu-${item.id}`;
 
-    const existingItem = cartItems.find(
-      (cartItem) =>
-        cartItem.id === cartItemId
-    );
+    const existingItem =
+      cartItems.find(
+        (cartItem) =>
+          cartItem.id === cartItemId
+      );
 
     // ADD / INCREASE
     if (change > 0) {
       if (existingItem) {
-        if (existingItem.quantity >= 9) {
+        if (
+          existingItem.quantity >= 9
+        ) {
           return;
         }
 
         dispatch(
-          increaseQuantity(cartItemId)
+          increaseQuantity(
+            cartItemId
+          )
         );
       } else {
         dispatch(
@@ -58,11 +186,12 @@ const MenuContainer = () => {
             id: cartItemId,
             itemId: item.id,
             name: item.name,
-            pricePerQuantity: Number(
+            pricePerQuantity:
+              Number(item.price),
+            quantity: 1,
+            price: Number(
               item.price
             ),
-            quantity: 1,
-            price: Number(item.price),
             note: "",
           })
         );
@@ -72,9 +201,14 @@ const MenuContainer = () => {
     }
 
     // DECREASE
-    if (change < 0 && existingItem) {
+    if (
+      change < 0 &&
+      existingItem
+    ) {
       dispatch(
-        decreaseQuantity(cartItemId)
+        decreaseQuantity(
+          cartItemId
+        )
       );
     }
   };
@@ -90,8 +224,17 @@ const MenuContainer = () => {
             Categories
           </h2>
 
-          <p className="text-[#777] text-xs mt-1">
-          </p>
+          {isLoading && (
+            <p className="text-[#777] text-xs mt-1">
+              Loading menu...
+            </p>
+          )}
+
+          {isError && (
+            <p className="text-red-400 text-xs mt-1">
+              Unable to load new menu items.
+            </p>
+          )}
         </div>
 
         <div
@@ -103,70 +246,73 @@ const MenuContainer = () => {
             gap-3
           "
         >
-          {menus.map((menu) => {
-            const isSelected =
-              selected.id === menu.id;
+          {combinedMenus.map(
+            (menu) => {
+              const isSelected =
+                String(selected?.id) ===
+                String(menu.id);
 
-            return (
-              <button
-                key={menu.id}
-                onClick={() =>
-                  setSelected(menu)
-                }
-                className={`
-                  relative
-                  text-left
-                  rounded-xl
-                  px-4
-                  py-4
-                  border
-                  transition-all
-                  duration-200
-                  ${
-                    isSelected
-                      ? "bg-[#fb6100]/10 border-[#fb6100]"
-                      : "bg-[#252525] border-[#343434] hover:border-[#555]"
+              return (
+                <button
+                  key={menu.id}
+                  onClick={() =>
+                    setSelectedId(
+                      menu.id
+                    )
                   }
-                `}
-              >
-                <div className="flex items-center justify-between">
+                  className={`
+                    relative
+                    text-left
+                    rounded-xl
+                    px-4
+                    py-4
+                    border
+                    transition-all
+                    duration-200
+                    ${
+                      isSelected
+                        ? "bg-[#fb6100]/10 border-[#fb6100]"
+                        : "bg-[#252525] border-[#343434] hover:border-[#555]"
+                    }
+                  `}
+                >
+                  <div className="flex items-center justify-between">
 
-                  <div>
-                    <h3
-                      className={`
-                        font-semibold
-                        ${
-                          isSelected
-                            ? "text-[#fb6100]"
-                            : "text-white"
-                        }
-                      `}
-                    >
-                      {menu.name}
-                    </h3>
+                    <div>
+                      <h3
+                        className={`
+                          font-semibold
+                          ${
+                            isSelected
+                              ? "text-[#fb6100]"
+                              : "text-white"
+                          }
+                        `}
+                      >
+                        {menu.name}
+                      </h3>
 
-                    <p className="text-[#777] text-xs mt-1">
-                      {menu.items?.length ??
-                        0}{" "}
-                      items
-                    </p>
+                      <p className="text-[#777] text-xs mt-1">
+                        {menu.items?.length ||
+                          0}{" "}
+                        items
+                      </p>
+                    </div>
+
+                    {isSelected && (
+                      <div className="w-2.5 h-2.5 bg-[#fb6100] rounded-full" />
+                    )}
+
                   </div>
-
-                  {isSelected && (
-                    <div className="w-2.5 h-2.5 bg-[#fb6100] rounded-full" />
-                  )}
-
-                </div>
-              </button>
-            );
-          })}
+                </button>
+              );
+            }
+          )}
         </div>
       </div>
 
-
       {/* DIVIDER */}
       <div className="border-t border-[#2f2f2f] mt-6" />
-
 
       {/* MENU ITEMS */}
       <div className="px-6 py-5">
@@ -175,10 +321,26 @@ const MenuContainer = () => {
           <h2 className="text-white text-lg font-bold">
             {selected?.name}
           </h2>
-
-          <p className="text-[#777] text-xs mt-1">
-          </p>
         </div>
+
+        {selected?.items?.length ===
+          0 && (
+          <div
+            className="
+              bg-[#252525]
+              border
+              border-[#343434]
+              rounded-xl
+              p-6
+              text-center
+            "
+          >
+            <p className="text-[#ababab]">
+              No dishes have been added
+              to this category yet.
+            </p>
+          </div>
+        )}
 
         <div
           className="
@@ -204,7 +366,8 @@ const MenuContainer = () => {
                 );
 
               const quantity =
-                cartItem?.quantity || 0;
+                cartItem?.quantity ||
+                0;
 
               return (
                 <div
@@ -243,10 +406,16 @@ const MenuContainer = () => {
                       <p className="text-[#777] text-xs mt-1">
                         {selected?.name}
                       </p>
+
+                      {item.description && (
+                        <p className="text-[#8f8f8f] text-xs mt-2">
+                          {
+                            item.description
+                          }
+                        </p>
+                      )}
                     </div>
 
-
-                    {/* QUANTITY BADGE */}
                     {quantity > 0 && (
                       <div
                         className="
@@ -272,11 +441,9 @@ const MenuContainer = () => {
 
                   </div>
 
-
                   {/* BOTTOM */}
                   <div className="flex items-end justify-between mt-7">
 
-                    {/* PRICE */}
                     <div>
                       <p className="text-[#777] text-xs">
                         Price
@@ -290,8 +457,6 @@ const MenuContainer = () => {
                       </p>
                     </div>
 
-
-                    {/* NO ITEM ADDED */}
                     {quantity === 0 ? (
                       <div
                         className="
@@ -307,8 +472,6 @@ const MenuContainer = () => {
                         Tap to add
                       </div>
                     ) : (
-
-                      /* QUANTITY CONTROL */
                       <div
                         className="
                           flex
@@ -322,7 +485,6 @@ const MenuContainer = () => {
                         "
                       >
 
-                        {/* MINUS */}
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
@@ -350,8 +512,6 @@ const MenuContainer = () => {
                           />
                         </button>
 
-
-                        {/* QUANTITY */}
                         <span
                           className="
                             w-7
@@ -364,8 +524,6 @@ const MenuContainer = () => {
                           {quantity}
                         </span>
 
-
-                        {/* PLUS */}
                         <button
                           onClick={(e) => {
                             e.stopPropagation();

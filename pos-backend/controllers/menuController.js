@@ -59,7 +59,7 @@ const addCategory = async (req, res, next) => {
   }
 };
 
-// ADD DISH TO CATEGORY
+// ADD DISH
 const addDish = async (req, res, next) => {
   try {
     const { categoryId } = req.params;
@@ -107,8 +107,90 @@ const addDish = async (req, res, next) => {
   }
 };
 
+// DELETE CATEGORY
+const deleteCategory = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const { categoryId } = req.params;
+
+    const category =
+      await MenuCategory.findByIdAndDelete(
+        categoryId
+      );
+
+    if (!category) {
+      return res.status(404).json({
+        success: false,
+        message: "Category not found.",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message:
+        "Category deleted successfully.",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// DELETE DISH
+const deleteDish = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const {
+      categoryId,
+      dishId,
+    } = req.params;
+
+    const category =
+      await MenuCategory.findById(
+        categoryId
+      );
+
+    if (!category) {
+      return res.status(404).json({
+        success: false,
+        message: "Category not found.",
+      });
+    }
+
+    const dish =
+      category.items.id(dishId);
+
+    if (!dish) {
+      return res.status(404).json({
+        success: false,
+        message: "Dish not found.",
+      });
+    }
+
+    category.items.pull(dishId);
+
+    await category.save();
+
+    res.status(200).json({
+      success: true,
+      message:
+        "Dish deleted successfully.",
+      data: category,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getMenu,
   addCategory,
   addDish,
+  deleteCategory,
+  deleteDish,
 };

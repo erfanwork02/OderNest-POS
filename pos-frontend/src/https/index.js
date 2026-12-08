@@ -83,6 +83,21 @@ export const addDish = ({
     data
   );
 
+  export const deleteCategory = (
+  categoryId
+) =>
+  api.delete(
+    `/api/menu/category/${categoryId}`
+  );
+
+export const deleteDish = ({
+  categoryId,
+  dishId,
+}) =>
+  api.delete(
+    `/api/menu/category/${categoryId}/dish/${dishId}`
+  );
+
 
 export const getKitchenOrders = () => api.get("/api/order/kitchen");
 export const markKitchenOrderReady = (orderId) => api.patch(`/api/order/kitchen/${orderId}/ready`);
